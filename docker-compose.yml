@@ -1,0 +1,55 @@
+version: '3.8'
+services:
+postgres:
+image: postgres:15
+environment:
+POSTGRES_DB: ${POSTGRES_DB}
+POSTGRES_USER: ${POSTGRES_USER}
+POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+volumes:
+- postgres_data:/var/lib/postgresql/data
+networks:
+- backend
+
+
+redis:
+image: redis:7
+ports: ['6379:6379']
+networks:
+- backend
+
+
+web:
+build: .
+command: gunicorn my_auth.wsgi:application --bind 0.0.0.0:8000
+volumes:
+- .:/code
+env_file: .env
+depends_on:
+- postgres
+- redis
+ports:
+- '8000:8000'
+networks:
+- backend
+
+
+worker:
+build: .
+command: celery -A my_auth worker -l info
+volumes:
+- .:/code
+env_file: .env
+depends_on:
+- redis
+- postgres
+networks:
+- backend
+
+
+volumes:
+postgres_data:
+
+
+networks:
+backend:
